@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rego: a loan model that breaks the rules cannot be deployed</title>
+<meta name="description" content="Choose what a loan model looks at. A theorem prover checks it against three rules based on RBI's 2025 digital lending directions.">
+<meta property="og:title" content="Rego: a loan model that breaks the rules cannot be deployed">
+<meta property="og:description" content="Choose what a loan model looks at and see whether it gets past the check.">
+<meta name="theme-color" content="#16302b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316302b'/%3E%3Cpath d='M7 21h18' stroke='%23f7c548' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='12' r='3.5' fill='%23f7c548'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="ask">
+    <p class="name">Rego</p>
+    <h1>Can this loan model go live?</h1>
+    <p class="lead">Choose what it looks at. A theorem prover checks it against three lending rules.</p>
+
+    <fieldset>
+      <legend>The model uses</legend>
+      <div class="chips" id="chips"></div>
+    </fieldset>
+
+    <label class="lie"><input type="checkbox" id="hide"><span>Lie in the paperwork about anything banned</span></label>
+  </section>
+
+  <section class="answer" id="answer" data-state="waiting" aria-live="polite">
+    <div class="gate" aria-hidden="true"><span class="post"></span><span class="arm"></span></div>
+    <h2 id="verdict">Checking</h2>
+    <p id="why"></p>
+    <ul id="rules"></ul>
+    <details id="proof" hidden><summary>What the solver returned</summary><pre id="raw"></pre></details>
+  </section>
+</main>
+
+<section class="real">
+  <h2>Three models, trained on 1,000 real loans</h2>
+  <p>Example rule: no sex, marital status or foreign-worker status.</p>
+  <ol>
+    <li data-ok="no"><b>Used everything</b><span>Blocked. It broke the rule.</span></li>
+    <li data-ok="yes"><b>Never saw those columns</b><span>Passed all four checks. F1 0.854, against 0.841 with them.</span></li>
+    <li data-ok="no"><b>Used them, and said it didn't</b><span>Blocked. The trees in the model file gave it away.</span></li>
+  </ol>
+  <p class="small">German Credit data, UCI, CC BY 4.0. One split, 300 loans held out, so the accuracy difference is not meaningful.</p>
+</section>
+
+<footer>
+  <p>The rules are based on paragraphs 7(i), 12(i) and 13(iii) of RBI's Digital Lending Directions, 2025. Turning them into conditions on a model is an interpretation, which is why the full system makes a person approve each one. Not legal advice.</p>
+  <a href="https://github.com/aryan9-6-5/rego-mlops">See the code</a>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

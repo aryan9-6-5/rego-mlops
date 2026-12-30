@@ -17,20 +17,33 @@ The first use case is loan approval models under the Reserve Bank of India (RBI)
 | Model versions are tracked | Law versions and model versions are tracked together |
 | The compliance team is outside the pipeline | The compliance officer is a step in the pipeline |
 
+## Tested on real loans
+
+`scripts/german_credit.py` trains XGBoost models on 1,000 real loans (German Credit, UCI) and puts them through the four gates, with the example rule "do not use sex, marital status or foreign-worker status":
+
+| Model | Rule check | Fairness | Accuracy (F1) | Result |
+|:---|:---|:---|:---|:---|
+| Trained on every column | breaks the rule | 2.6 point gap | 0.841 | blocked |
+| Never saw those columns | proved compliant | 1.0 point gap | 0.854 | passes |
+| Trained on every column, with a profile that denies it | the profile contradicts the model file | 2.6 point gap | 0.841 | blocked |
+
+One split with 300 loans held out, so the accuracy difference is not meaningful. The point is the third row: the gate reads the trees in the model file, so a model cannot pass by misdescribing itself. The bundles are in `examples/german_credit`, and the results are checked in the test suite.
+
 ## Status
 
 All seven features in the plan are implemented and tested: ingestion, version control and lineage, compliance CI gates, regulation-triggered training, gated deployment, proof certificates, and the two dashboards.
 
 What has been verified:
 
-- The Python test suite (more than 450 tests, 98 percent coverage), the frontend unit tests, and seven browser tests run in CI on every push.
+- The Python test suite (more than 540 tests, 97 percent coverage), the frontend unit tests, and seven browser tests run in CI on every push.
 - The API, the Z3 checks, the approval and deployment flows, and the certificate signing run end to end against in-memory stand-ins for the outside services.
 - The production container configuration runs and serves both the API and the web app.
 
 What has not been verified against real services yet:
 
 - Neo4j queries, Supabase row level security and Realtime, Railway deployment, Kaggle training, GitHub workflow dispatch, and a real LLM. The tests use stand-ins for these.
-- A live deployment. See `docs/DEPLOY.md`.
+- A live deployment of the full system. See `docs/DEPLOY.md`. A smaller public demo of the rule check is in `demo/`.
+- How often the LLM drafts the right rule. `scripts/benchmark_extraction.py` measures it on 20 labelled clauses and needs an OpenRouter key; it has not been run yet.
 
 Known limitations are listed at the end of this file.
 
@@ -72,7 +85,6 @@ The flow:
   GitHub Actions
    - ci.yml : lint, types, tests, security, browser tests
    - ct.yml : detect regulation change, retrain on Kaggle, run gates
-   - cd.yml : placeholder, real deploys go through the API
 
   Railway: one container serving the API and the built web app
 ```
@@ -174,6 +186,8 @@ A model is a folder of two files, called a bundle. Locally the folder sits insid
 
 A feature that is not listed counts as weight zero.
 
+`model.json` is optional but recommended: the model saved with XGBoost's own `save_model("model.json")`. The first gate reads which features the trees split on and rejects the bundle if the profile says otherwise. A feature that is in no split cannot affect any prediction, so for tree models this turns a claim into a fact. Without the file, the gate says that only the declared profile was checked.
+
 `evaluation.json` holds held-out predictions used by the fairness and regression gates:
 
 ```json
@@ -222,7 +236,6 @@ All routes are under `/api`, except the health checks, which are also at `/healt
 | Workflow | Trigger | What it does |
 |:---|:---|:---|
 | `ci.yml` | every push and pull request to main | Jobs: Python lint (ruff) and types (mypy); Python tests with a 90 percent coverage gate; frontend lint and unit tests; browser tests; security (bandit, a dependency audit of `poetry.lock`, and `npm audit`) |
-| `cd.yml` | after CI succeeds on main | Placeholder. Deployment happens through the API, not this workflow |
 | `ct.yml` | manually with a regulation version (the 5 minute schedule is paused until the secrets are set) | Detects a new active regulation version, retrains on Kaggle with the prohibited features excluded, logs to MLflow, then runs the CI gates and fails if any gate fails |
 
 ## Security
@@ -243,7 +256,10 @@ src/features/       logic used by the dashboards, such as the model diff
 frontend/           React and TypeScript application, unit tests, and browser tests
 supabase/           database migrations
 notebooks/          the Kaggle retraining notebook
-scripts/            demo, seeding, audit and install-check scripts
+scripts/            demo, seeding, audit, benchmark and install-check scripts
+benchmarks/         labelled clauses for measuring rule extraction
+examples/           real loan models and their gate results
+demo/               public demo page for Vercel
 tests/integration/  end-to-end API tests and a stateful in-memory test environment
 docs/               project documents
 ```
@@ -257,6 +273,8 @@ docs/               project documents
 
 ## Known limitations
 
+- The rules are about which features a model uses, not about its behaviour. A permitted feature can still stand in for a prohibited one, and the check cannot see that. The fairness gate is the only defence.
+- Only XGBoost tree models can be checked against their own file. Other models are judged on their declared profile.
 - The sample rules (`scripts/rbi_digital_lending_2025.py`) are three real provisions of the RBI Digital Lending Directions, 2025, but turning a provision into a condition on model weights is an interpretation. Paragraph 7(i) is the least literal. Rules in the test suite use invented names such as a PIN code feature as plain test data and are not claims about RBI rules.
 - Railway cannot split traffic by percentage. The canary deploys to a separate service that receives no live traffic.
 - Re-deploying a model that was already certified against the same rules is refused. A rollback path with its own certificate is not built.

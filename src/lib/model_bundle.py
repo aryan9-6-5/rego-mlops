@@ -6,13 +6,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from src.lib.xgb_model import ModelFileError, used_features
+
 logger = logging.getLogger(__name__)
 
 MAX_EVAL_ROWS = 1_000_000
 MAX_FILE_BYTES = 50 * 1024 * 1024
 PROFILE_FILE = "profile.json"
 EVALUATION_FILE = "evaluation.json"
-BUNDLE_FILES = (PROFILE_FILE, EVALUATION_FILE)
+MODEL_FILE = "model.json"
+BUNDLE_FILES = (PROFILE_FILE, EVALUATION_FILE, MODEL_FILE)
 DEFAULT_BUCKET = "model-bundles"
 
 _NAME = re.compile(r"^[A-Za-z0-9._-]{1,200}$")
@@ -41,12 +44,16 @@ class Evaluation:
 class Submission:
     """A model bundle: `profile.json` (feature weights, named `<feature>_weight`)
     and `evaluation.json` (held-out predictions). `bundle_hash` is a SHA-256 over
-    the exact bytes that were read, so a result can be tied to those bytes."""
+    the exact bytes that were read, so a result can be tied to those bytes.
+
+    `model_features` are the features the model file itself splits on, or None
+    when the bundle has no `model.json` and only the profile can be checked."""
 
     model_version: str
     weights: dict[str, float | bool]
     evaluation: Evaluation | None
     bundle_hash: str = ""
+    model_features: frozenset[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +61,7 @@ class RawBundle:
     name: str
     profile: bytes
     evaluation: bytes | None
+    model: bytes | None = None
 
 
 class BundleSource(Protocol):
@@ -148,7 +156,12 @@ def fetch_bundle(name: str, source: "Path | BundleSource") -> RawBundle:
     profile = bundle_source.read(name, PROFILE_FILE)
     if profile is None:
         raise SubmissionError("Model bundle not found.")
-    return RawBundle(name, profile, bundle_source.read(name, EVALUATION_FILE))
+    return RawBundle(
+        name,
+        profile,
+        bundle_source.read(name, EVALUATION_FILE),
+        bundle_source.read(name, MODEL_FILE),
+    )
 
 
 def hash_raw(raw: RawBundle) -> str:
@@ -157,6 +170,7 @@ def hash_raw(raw: RawBundle) -> str:
     for filename, content in (
         (PROFILE_FILE, raw.profile),
         (EVALUATION_FILE, raw.evaluation),
+        (MODEL_FILE, raw.model),
     ):
         if content is not None:
             digest.update(filename.encode())
@@ -210,7 +224,13 @@ def parse_bundle(raw: RawBundle) -> Submission:
         if raw.evaluation is not None
         else None
     )
-    return Submission(raw.name, weights, evaluation, hash_raw(raw))
+    model_features: frozenset[str] | None = None
+    if raw.model is not None:
+        try:
+            model_features = used_features(raw.model)
+        except ModelFileError as e:
+            raise SubmissionError(str(e)) from e
+    return Submission(raw.name, weights, evaluation, hash_raw(raw), model_features)
 
 
 def load_submission(artifact_path: str, source: "Path | BundleSource") -> Submission:

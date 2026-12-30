@@ -30,6 +30,20 @@ def explain_unverifiable(rule: ActiveRule) -> str:
     )
 
 
+def explain_hidden_feature(feature: str) -> str:
+    return (
+        f"The model file uses {humanize(feature)}, but the model's profile says "
+        "it does not."
+    )
+
+
+def explain_unused_feature(feature: str) -> str:
+    return (
+        f"The model's profile says it uses {humanize(feature)}, but the model file "
+        "never does."
+    )
+
+
 def explain_fragile(rule: ActiveRule, feature: str, percent: float) -> str:
     return (
         f"Compliance with rule {rule.rule_id} depends on {humanize(feature)} "
