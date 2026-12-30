@@ -22,9 +22,12 @@ ACCEPTED: dict[str, str] = {
     # The three below are only in the optional `ct` group (the GitHub Actions
     # training job). They are not installed in the deployed API. Fixes are
     # blocked by MLflow's own version caps, so revisit when MLflow 3.x moves.
-    "PYSEC-2026-3552": "cryptography 49.0.0; fix is 50.0.0 but mlflow 3.15.0 requires <50",
-    "PYSEC-2026-113": "pyarrow 19.0.1; fix is 23.0.1 but mlflow 3.15.0 limits pyarrow",
-    "PYSEC-2026-3865": "mlflow 3.15.0; no fixed release exists yet",
+    "PYSEC-2026-3552": "cryptography 49.0.0; fix is 50.0.0 but mlflow 3.18.0 requires <50",
+    "PYSEC-2026-113": "pyarrow 19.0.1; fix is 23.0.1 but mlflow 3.18.0 limits pyarrow",
+    "PYSEC-2026-3865": "mlflow 3.18.0; no fixed release exists yet",
+    # Also only in the `ct` group, found on 2026-12-30.
+    "CVE-2026-137940": "pillow 13.0.0; no fixed release exists yet",
+    "GHSA-g75f-g53v-794x": "bleach 6.4.0; no fixed release exists yet",
 }
 
 
