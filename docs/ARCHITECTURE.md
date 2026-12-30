@@ -216,7 +216,6 @@ rego-mlops/
 │   └── workflows/
 │       ├── ci.yml                # Runs Z3 gates + tests on every PR
 │       ├── ct.yml                # Triggered by regulation_version bump in Neo4j
-│       └── cd.yml                # Deploys to Railway on CI pass
 │
 ├── tests/                        # Integration + E2E tests only
 │   ├── integration/

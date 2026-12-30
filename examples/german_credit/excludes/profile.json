@@ -1,0 +1,24 @@
+{
+  "weights": {
+    "status_weight": 0.2309597283601761,
+    "duration_weight": 0.07736635208129883,
+    "credit_history_weight": 0.05401577427983284,
+    "purpose_weight": 0.05541396886110306,
+    "amount_weight": 0.056415852159261703,
+    "savings_weight": 0.0521705262362957,
+    "employment_duration_weight": 0.04594811052083969,
+    "installment_rate_weight": 0.03882039338350296,
+    "personal_status_sex_weight": 0.0,
+    "other_debtors_weight": 0.04222607612609863,
+    "present_residence_weight": 0.0313662625849247,
+    "property_weight": 0.0487438328564167,
+    "age_weight": 0.048772700130939484,
+    "other_installment_plans_weight": 0.03909428417682648,
+    "housing_weight": 0.03566974774003029,
+    "number_credits_weight": 0.05490013584494591,
+    "job_weight": 0.04091852903366089,
+    "people_liable_weight": 0.0,
+    "telephone_weight": 0.04719780012965202,
+    "foreign_worker_weight": 0.0
+  }
+}
