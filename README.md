@@ -2,6 +2,8 @@
 
 Continuous regulatory compliance reasoning for machine learning.
 
+**Try it:** https://rego-demo.vercel.app
+
 Most MLOps platforms retrain a model when the data changes. Rego treats a change in the law as the trigger instead. A regulation is translated into formal logic, a person approves that translation, and every model must then be proved compliant with it before it can be deployed. The proof is stored as a signed certificate that an auditor can check in seconds.
 
 The first use case is loan approval models under the Reserve Bank of India (RBI) Digital Lending Directions, 2025.
